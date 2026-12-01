@@ -61,24 +61,10 @@ export class CodeBlockProcessor {
 
         for (const { search, replace } of searchReplaces) {
             const result = await flexibleSearchAndReplace(search, replace, text);
-            if (result.success && result.text) {
+            if (result.success && result.text !== undefined) {
                 text = result.text;
             } else {
-                // Fallback to simple replacement if flexible strategies fail
-                try {
-                    const newText = text.replace(search, replace);
-                    if (newText !== text) {
-                        text = newText;
-                    } else {
-                        failures.push({ search, error: 'No changes made' });
-                    }
-                } catch (error) {
-                    failures.push({
-                        search,
-                        error: error instanceof Error ? error.message : 'Unknown error',
-                    });
-                    console.warn('Simple replacement failed:', error);
-                }
+                failures.push({ search, error: 'No changes made' });
             }
         }
 
@@ -108,9 +94,9 @@ export class CodeBlockProcessor {
      * @returns Array of code blocks with metadata
      */
     extractCodeBlocks(text: string): CodeBlock[] {
-        // Matches: optional filename on previous line, fence start with optional language, content, fence end
+        const normalizedText = text.replace(/\r\n/g, '\n');
         const blockRegex = /(?:([^\n]+)\n)?```(\w+)?\n([\s\S]*?)```/g;
-        const matches = text.matchAll(blockRegex);
+        const matches = normalizedText.matchAll(blockRegex);
 
         return Array.from(matches).map((match) => ({
             ...(match[1] && { fileName: match[1].trim() }),

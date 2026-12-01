@@ -1,19 +1,27 @@
 import { useEditorEngine } from '@/components/Context';
-import { EditorMode, LayersPanelTabValue } from '@/lib/models';
+import { EditorMode, EditorTabValue, LayersPanelTabValue } from '@/lib/models';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@kumite/ui/tooltip';
+import { Button } from '@kumite/ui/button';
 import { cn } from '@kumite/ui/utils';
 import {
-    FileText,
-    Image,
-    Layers,
-    LayoutGrid,
-    Monitor,
-    Palette,
-    Shapes,
-    type LucideIcon,
-} from 'lucide-react';
+    File01Icon,
+    Image01Icon,
+    Layers01Icon,
+    LayoutGridIcon,
+    ComputerIcon,
+    PaintBoardIcon,
+    PanelLeftIcon,
+    PinIcon,
+    PinOffIcon,
+    SparklesIcon,
+    ShapesIcon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { observer } from 'mobx-react-lite';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppsTab from './AppsTab';
+import { AgentsTab } from './AgentsTab';
 import BrandTab from './BrandTab';
 import ComponentsTab from './ComponentsTab';
 import { HelpDropdown } from './HelpDropdown';
@@ -27,67 +35,78 @@ import ZoomControls from './ZoomControls';
 
 interface PanelTab {
     value: LayersPanelTabValue;
-    icon: LucideIcon;
+    icon: typeof File01Icon;
     label: string;
 }
 
 const PANEL_TABS: PanelTab[] = [
-    { value: LayersPanelTabValue.LAYERS, icon: Layers, label: 'editor.panels.layers.tabs.layers' },
-    { value: LayersPanelTabValue.PAGES, icon: FileText, label: 'editor.panels.layers.tabs.pages' },
-    { value: LayersPanelTabValue.IMAGES, icon: Image, label: 'editor.panels.layers.tabs.images' },
+    {
+        value: LayersPanelTabValue.PAGES,
+        icon: File01Icon,
+        label: 'editor.panels.layers.tabs.pages',
+    },
+    {
+        value: LayersPanelTabValue.LAYERS,
+        icon: Layers01Icon,
+        label: 'editor.panels.layers.tabs.layers',
+    },
+    { value: LayersPanelTabValue.AGENTS, icon: SparklesIcon, label: 'Agents' },
+    {
+        value: LayersPanelTabValue.IMAGES,
+        icon: Image01Icon,
+        label: 'editor.panels.layers.tabs.images',
+    },
     {
         value: LayersPanelTabValue.WINDOWS,
-        icon: Monitor,
+        icon: ComputerIcon,
         label: 'editor.panels.layers.tabs.windows.name',
     },
-    { value: LayersPanelTabValue.BRAND, icon: Palette, label: 'editor.panels.layers.tabs.brand' },
+    {
+        value: LayersPanelTabValue.BRAND,
+        icon: PaintBoardIcon,
+        label: 'editor.panels.layers.tabs.brand',
+    },
     {
         value: LayersPanelTabValue.COMPONENTS,
-        icon: LayoutGrid,
+        icon: LayoutGridIcon,
         label: 'editor.panels.layers.tabs.components',
     },
-    { value: LayersPanelTabValue.ICONS, icon: Shapes, label: 'editor.panels.layers.tabs.icons' },
+    {
+        value: LayersPanelTabValue.ICONS,
+        icon: ShapesIcon,
+        label: 'editor.panels.layers.tabs.icons',
+    },
 ];
 
 export const LayersPanel = observer(() => {
     const editorEngine = useEditorEngine();
     const { t } = useTranslation();
+    const [collapsed, setCollapsed] = useState(false);
     const isLocked = editorEngine.isLayersPanelLocked;
     const selectedTab = editorEngine.layersPanelTab;
+    const activeTab = selectedTab ?? LayersPanelTabValue.PAGES;
+    const activeTabMeta = PANEL_TABS.find((tab) => tab.value === activeTab) ?? PANEL_TABS[0];
+
+    useEffect(() => {
+        if (editorEngine.editPanelTab === EditorTabValue.CHAT) {
+            setCollapsed(false);
+            editorEngine.layersPanelTab = LayersPanelTabValue.AGENTS;
+            editorEngine.isLayersPanelLocked = true;
+        }
+    }, [editorEngine.editPanelTab]);
 
     const handleMouseEnter = (tab: LayersPanelTabValue) => {
-        if (isLocked) {
+        if (isLocked || collapsed) {
             return;
         }
         editorEngine.layersPanelTab = tab;
     };
 
-    const isMouseInContentPanel = (e: React.MouseEvent<HTMLDivElement>): boolean => {
-        const mouseX = e.clientX;
-        const mouseY = e.clientY;
-        const contentPanel = e.currentTarget;
-        if (contentPanel) {
-            const { left, right, top, bottom } = contentPanel.getBoundingClientRect();
-            if (mouseX < left || mouseX > right || mouseY < top || mouseY > bottom) {
-                return false;
-            }
-        }
-        return true;
-    };
-
-    const handleMouseLeave = (e: React.MouseEvent<HTMLDivElement>) => {
-        if (!isLocked) {
-            // This is to handle things like dropdown where the mouse is still in the content panel
-            if (!isMouseInContentPanel(e)) {
-                editorEngine.layersPanelTab = null;
-            }
-        } else {
-            // If we're locked, return to the locked tab when mouse leaves
-            editorEngine.layersPanelTab = selectedTab;
-        }
-    };
-
     const handleClick = (tab: LayersPanelTabValue) => {
+        setCollapsed(false);
+        if (tab === LayersPanelTabValue.AGENTS) {
+            editorEngine.editPanelTab = EditorTabValue.CHAT;
+        }
         if (selectedTab === tab && isLocked) {
             editorEngine.isLayersPanelLocked = false;
         } else {
@@ -96,62 +115,152 @@ export const LayersPanel = observer(() => {
         }
     };
 
+    const collapsePanel = () => {
+        setCollapsed(true);
+    };
+
+    const toggleLock = () => {
+        editorEngine.isLayersPanelLocked = !isLocked;
+    };
+
     return (
         <div
             className={cn(
-                'flex h-full gap-2 p-2',
-                editorEngine.mode === EditorMode.PREVIEW ? 'hidden' : 'visible',
+                'flex h-full shrink-0',
+                editorEngine.mode === EditorMode.PREVIEW ? 'hidden' : '',
             )}
-            onMouseLeave={handleMouseLeave}
         >
-            {/* Left rail with tabs */}
-            <div className="flex w-16 flex-col items-center gap-1 rounded-2xl border border-border bg-surface/90 py-2 backdrop-blur-xl">
-                {PANEL_TABS.map(({ value, icon: Icon, label }) => {
-                    const active = selectedTab === value && isLocked;
-                    return (
-                        <button
-                            key={value}
-                            className={cn(
-                                'flex h-14 w-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] leading-tight transition-colors',
-                                active
-                                    ? 'bg-background-active text-foreground'
-                                    : 'text-foreground-tertiary hover:bg-background-hover hover:text-foreground',
-                            )}
-                            onClick={() => handleClick(value)}
-                            onMouseEnter={() => handleMouseEnter(value)}
-                        >
-                            <Icon className="h-[18px] w-[18px]" strokeWidth={1.6} />
-                            <span className="max-w-full truncate px-1">{t(label)}</span>
-                        </button>
-                    );
-                })}
+            <aside className="flex w-16 shrink-0 flex-col items-center border-r border-border bg-background py-2">
+                <div className="flex w-full flex-col items-center gap-1 px-1">
+                    {PANEL_TABS.map(({ value, icon: Icon, label }) => {
+                        const active = activeTab === value;
+                        return (
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                key={value}
+                                aria-label={t(label)}
+                                aria-pressed={active}
+                                className={cn(
+                                    'relative flex h-[52px] w-[52px] flex-col items-center justify-center gap-1 rounded-xl px-0 text-[10px] leading-tight transition-colors active:scale-100',
+                                    active
+                                        ? 'bg-background-active text-foreground'
+                                        : 'text-foreground-tertiary hover:bg-background-hover hover:text-foreground',
+                                )}
+                                onClick={() => handleClick(value)}
+                                onMouseEnter={() => handleMouseEnter(value)}
+                            >
+                                <HugeiconsIcon icon={Icon} size={17} strokeWidth={1.7} />
+                                <span className="max-w-full truncate px-1">{t(label)}</span>
+                            </Button>
+                        );
+                    })}
+                </div>
 
-                <div className="mt-auto flex flex-col items-center gap-1">
+                <div className="mt-auto flex flex-col items-center gap-1 border-t border-border/70 pt-2">
                     <OpenCodeMini />
                     <ZoomControls />
                     <HelpDropdown />
                 </div>
-            </div>
+            </aside>
 
-            {/* Content panel */}
-            {editorEngine.layersPanelTab && (
-                <>
-                    <div className="w-[300px] overflow-hidden rounded-2xl border border-border bg-surface shadow-xl">
-                        <div className="h-full overflow-auto">
-                            {selectedTab === LayersPanelTabValue.LAYERS && <LayersTab />}
-                            {selectedTab === LayersPanelTabValue.COMPONENTS && <ComponentsTab />}
-                            {selectedTab === LayersPanelTabValue.ICONS && <IconsTab />}
-                            {selectedTab === LayersPanelTabValue.PAGES && <PagesTab />}
-                            {selectedTab === LayersPanelTabValue.IMAGES && <ImagesTab />}
-                            {selectedTab === LayersPanelTabValue.WINDOWS && <WindowsTab />}
-                            {selectedTab === LayersPanelTabValue.BRAND && <BrandTab />}
-                            {selectedTab === LayersPanelTabValue.APPS && <AppsTab />}
+            {!collapsed && (
+                <div
+                    className={cn(
+                        'flex h-full shrink-0 flex-col border-r border-border/80 bg-surface',
+                        activeTab === LayersPanelTabValue.AGENTS ? 'w-[344px]' : 'w-[288px]',
+                    )}
+                >
+                    {activeTab !== LayersPanelTabValue.AGENTS && (
+                        <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border/80 px-3.5">
+                            <span className="flex min-w-0 items-center gap-2 truncate text-[12px] font-semibold tracking-tight text-foreground">
+                                <HugeiconsIcon
+                                    icon={activeTabMeta.icon}
+                                    size={16}
+                                    className="shrink-0 text-foreground-tertiary"
+                                    strokeWidth={1.7}
+                                />
+                                {t(activeTabMeta.label)}
+                            </span>
+                            <div className="flex items-center gap-0.5">
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            aria-label={isLocked ? 'Unpin panel' : 'Pin panel'}
+                                            className={cn(
+                                                'h-6 w-6 rounded-md p-0 transition-colors',
+                                                isLocked
+                                                    ? 'text-foreground-secondary hover:bg-background-hover hover:text-foreground'
+                                                    : 'text-foreground-quadranary hover:bg-background-hover hover:text-foreground',
+                                            )}
+                                            onClick={toggleLock}
+                                        >
+                                            {isLocked ? (
+                                                <HugeiconsIcon icon={PinIcon} size={14} />
+                                            ) : (
+                                                <HugeiconsIcon icon={PinOffIcon} size={14} />
+                                            )}
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="bottom">
+                                        {isLocked ? 'Unpin panel' : 'Pin panel'}
+                                    </TooltipContent>
+                                </Tooltip>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            aria-label="Collapse panel"
+                                            className="h-6 w-6 rounded-md p-0 text-foreground-quadranary transition-colors hover:bg-background-hover hover:text-foreground"
+                                            onClick={collapsePanel}
+                                        >
+                                            <HugeiconsIcon icon={PanelLeftIcon} size={14} />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="bottom">Collapse panel</TooltipContent>
+                                </Tooltip>
+                            </div>
                         </div>
-                    </div>
+                    )}
 
-                    {/* Invisible padding area that maintains hover state */}
-                    {!isLocked && <div className="h-full w-16" />}
-                </>
+                    <div
+                        className={cn(
+                            'min-h-0 flex-1',
+                            activeTab === LayersPanelTabValue.AGENTS
+                                ? 'overflow-hidden'
+                                : 'overflow-y-auto overflow-x-hidden',
+                        )}
+                    >
+                        {activeTab === LayersPanelTabValue.AGENTS && <AgentsTab />}
+                        {activeTab === LayersPanelTabValue.LAYERS && <LayersTab />}
+                        {activeTab === LayersPanelTabValue.COMPONENTS && <ComponentsTab />}
+                        {activeTab === LayersPanelTabValue.ICONS && <IconsTab />}
+                        {activeTab === LayersPanelTabValue.PAGES && (
+                            <div className="flex h-full min-h-0 flex-col">
+                                <div className="h-[38%] min-h-[220px] border-b border-border/80">
+                                    <PagesTab />
+                                </div>
+                                <div className="flex min-h-0 flex-1 flex-col">
+                                    <div className="flex h-10 shrink-0 items-center justify-between px-3.5">
+                                        <span className="text-[11px] font-semibold text-foreground-secondary">
+                                            Layers
+                                        </span>
+                                    </div>
+                                    <div className="min-h-0 flex-1">
+                                        <LayersTab />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                        {activeTab === LayersPanelTabValue.IMAGES && <ImagesTab />}
+                        {activeTab === LayersPanelTabValue.WINDOWS && <WindowsTab />}
+                        {activeTab === LayersPanelTabValue.BRAND && <BrandTab />}
+                        {activeTab === LayersPanelTabValue.APPS && <AppsTab />}
+                    </div>
+                </div>
             )}
         </div>
     );

@@ -1,5 +1,3 @@
-import { diff_match_patch } from 'diff-match-patch';
-
 /**
  * Types for search and replace operations
  */
@@ -68,7 +66,6 @@ export interface PreprocessOptions {
     stripBlankLines: boolean;
     relativeIndent: boolean;
     reverseLines: boolean;
-    normalizeSpaces: boolean;
 }
 
 /**
@@ -99,13 +96,6 @@ function stripBlankLines(text: string): string {
  */
 function reverseLines(text: string): string {
     return text.split('\n').reverse().join('\n');
-}
-
-/**
- * Helper function to normalize spaces in text
- */
-function normalizeSpaces(text: string): string {
-    return text.replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -141,8 +131,6 @@ export function dmpLinesApply(
     originalText: string,
 ): SearchReplaceResult {
     try {
-        const dmp = new diff_match_patch();
-
         // Split texts into lines
         const searchLines = searchText.split('\n');
         const replaceLines = replaceText.split('\n');
@@ -196,26 +184,30 @@ export async function flexibleSearchAndReplace(
         stripBlankLines: useStripBlank = true,
         relativeIndent: useRelativeIndent = true,
         reverseLines: useReverse = true,
-        normalizeSpaces: useNormalizeSpaces = true,
     } = options;
+
+    const usesCrlf = originalText.includes('\\r\\n');
+    if (usesCrlf) {
+        originalText = originalText.replace(/\\r\\n/g, '\\n');
+    }
+    searchText = searchText.replace(/\\r\\n/g, '\\n');
+    replaceText = replaceText.replace(/\\r\\n/g, '\\n');
 
     // Initialize preprocessing tools
     const indenter = new RelativeIndenter();
 
     // Define preprocessing combinations
     const preprocessCombinations = [
-        { stripBlank: false, relIndent: false, rev: false, normalize: false },
-        { stripBlank: true, relIndent: false, rev: false, normalize: false },
-        { stripBlank: false, relIndent: true, rev: false, normalize: false },
-        { stripBlank: true, relIndent: true, rev: false, normalize: false },
-        { stripBlank: false, relIndent: false, rev: true, normalize: false },
-        { stripBlank: false, relIndent: false, rev: false, normalize: true },
+        { stripBlank: false, relIndent: false, rev: false },
+        { stripBlank: true, relIndent: false, rev: false },
+        { stripBlank: false, relIndent: true, rev: false },
+        { stripBlank: true, relIndent: true, rev: false },
+        { stripBlank: false, relIndent: false, rev: true },
     ].filter(
         (combo) =>
             (!combo.stripBlank || useStripBlank) &&
             (!combo.relIndent || useRelativeIndent) &&
-            (!combo.rev || useReverse) &&
-            (!combo.normalize || useNormalizeSpaces),
+            (!combo.rev || useReverse),
     );
 
     // Try each preprocessing combination with each strategy
@@ -243,12 +235,6 @@ export async function flexibleSearchAndReplace(
             processedOriginal = reverseLines(processedOriginal);
         }
 
-        if (combo.normalize) {
-            processedSearch = normalizeSpaces(processedSearch);
-            processedReplace = normalizeSpaces(processedReplace);
-            processedOriginal = normalizeSpaces(processedOriginal);
-        }
-
         // Try each strategy
         const strategies: SearchReplaceStrategy[] = [searchAndReplace, dmpLinesApply];
 
@@ -269,7 +255,10 @@ export async function flexibleSearchAndReplace(
                     finalText = indenter.makeAbsolute(finalText);
                 }
 
-                return { success: true, text: finalText };
+                return {
+                    success: true,
+                    text: usesCrlf ? finalText.replace(/\\n/g, '\\r\\n') : finalText,
+                };
             }
         }
     }

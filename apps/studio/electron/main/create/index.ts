@@ -101,9 +101,11 @@ export class ProjectCreator {
                             'react-dom': '^18.3.1',
                         },
                         devDependencies: {
+                            '@tailwindcss/vite': '^4.1.0',
                             '@vitejs/plugin-react': '^4.2.1',
                             '@types/react': '^18.2.64',
                             '@types/react-dom': '^18.2.21',
+                            tailwindcss: '^4.1.0',
                             typescript: '^5.5.4',
                             vite: '^6.0.11',
                         },
@@ -126,9 +128,10 @@ export class ProjectCreator {
 `,
                 'vite.config.ts': `import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-    plugins: [react()],
+    plugins: [react(), tailwindcss()],
     server: {
         host: '0.0.0.0',
         port: 3000,
@@ -171,7 +174,9 @@ createRoot(document.getElementById('root')!).render(
     return <main className="min-h-screen" aria-label="Blank project canvas" />;
 }
 `,
-                'src/index.css': `* {
+                'src/index.css': `@import "tailwindcss";
+
+* {
     box-sizing: border-box;
 }
 
