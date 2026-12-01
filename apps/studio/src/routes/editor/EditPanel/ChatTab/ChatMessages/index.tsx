@@ -16,6 +16,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { observer } from 'mobx-react-lite';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AssistantMessage } from './AssistantMessage';
 import { ErrorMessage } from './ErrorMessage';
 import { StreamMessage } from './StreamMessage';
@@ -23,6 +24,7 @@ import { UserMessage } from './UserMessage';
 
 export const ChatMessages = observer(() => {
     const editorEngine = useEditorEngine();
+    const { t } = useTranslation();
     const chatMessagesRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -85,11 +87,16 @@ export const ChatMessages = observer(() => {
                             <HugeiconsIcon icon={SparklesIcon} size={20} />
                         </div>
                         <p className="text-center text-sm font-semibold tracking-tight text-foreground">
-                            What should we work on?
+                            {t(
+                                'editor.panels.edit.tabs.chat.emptyStateTitle',
+                                'What should we work on?',
+                            )}
                         </p>
                         <p className="mt-1.5 max-w-[280px] text-center text-xs leading-5 text-foreground-tertiary">
-                            Choose a starting point, then select an element to give your agent
-                            context.
+                            {t(
+                                'editor.panels.edit.tabs.chat.emptyStateDescription',
+                                'Choose a starting point, then select an element to give your agent context.',
+                            )}
                         </p>
                         <Card className="mt-5 w-full max-w-[290px] rounded-xl border-border/80 bg-background/50 shadow-none">
                             <CardContent className="p-3">
@@ -102,29 +109,44 @@ export const ChatMessages = observer(() => {
                                     </span>
                                     <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary" />
                                     <span className="text-[10px] text-foreground-tertiary">
-                                        Selection based
+                                        {t(
+                                            'editor.panels.edit.tabs.chat.selectionBased',
+                                            'Selection based',
+                                        )}
                                     </span>
                                 </div>
                                 <div className="grid grid-cols-2 gap-1.5">
                                     {[
                                         {
                                             icon: PaintBrush01Icon,
-                                            label: 'Polish a section',
+                                            label: t(
+                                                'editor.panels.edit.tabs.chat.polishSection',
+                                                'Polish a section',
+                                            ),
                                             prompt: 'Polish this section while preserving Kumite’s existing colors and visual direction.',
                                         },
                                         {
                                             icon: SquareIcon,
-                                            label: 'Explore a layout',
+                                            label: t(
+                                                'editor.panels.edit.tabs.chat.exploreLayout',
+                                                'Explore a layout',
+                                            ),
                                             prompt: 'Explore a clearer layout for this section without changing its purpose or content.',
                                         },
                                         {
                                             icon: CodeFolderIcon,
-                                            label: 'Refine the UI',
+                                            label: t(
+                                                'editor.panels.edit.tabs.chat.refineUi',
+                                                'Refine the UI',
+                                            ),
                                             prompt: 'Refine the UI and interactions for this selected element.',
                                         },
                                         {
                                             icon: Image01Icon,
-                                            label: 'Use a reference',
+                                            label: t(
+                                                'editor.panels.edit.tabs.chat.useReference',
+                                                'Use a reference',
+                                            ),
                                             prompt: 'Use the attached image as a reference to improve this selected element.',
                                         },
                                     ].map(({ icon: Icon, label, prompt }) => (

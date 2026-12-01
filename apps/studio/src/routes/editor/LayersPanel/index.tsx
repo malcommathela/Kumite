@@ -89,6 +89,7 @@ export const LayersPanel = observer(() => {
 
     useEffect(() => {
         if (editorEngine.editPanelTab === EditorTabValue.CHAT) {
+            setCollapsed(false);
             editorEngine.layersPanelTab = LayersPanelTabValue.AGENTS;
             editorEngine.isLayersPanelLocked = true;
         }

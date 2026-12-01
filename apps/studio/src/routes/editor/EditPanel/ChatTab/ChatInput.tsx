@@ -40,7 +40,10 @@ export const ChatInput = observer(() => {
     const { t } = useTranslation();
 
     const textareaRef = useRef<HTMLTextAreaElement>(null);
-    const [inputValue, setInputValue] = useState('');
+    const inputValue = editorEngine.chat.draft;
+    const setInputValue = (value: string) => {
+        editorEngine.chat.draft = value;
+    };
     const [isComposing, setIsComposing] = useState(false);
     const [actionTooltipOpen, setActionTooltipOpen] = useState(false);
     const [isDragging, setIsDragging] = useState(false);

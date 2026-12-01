@@ -186,6 +186,13 @@ export async function flexibleSearchAndReplace(
         reverseLines: useReverse = true,
     } = options;
 
+    const usesCrlf = originalText.includes('\\r\\n');
+    if (usesCrlf) {
+        originalText = originalText.replace(/\\r\\n/g, '\\n');
+    }
+    searchText = searchText.replace(/\\r\\n/g, '\\n');
+    replaceText = replaceText.replace(/\\r\\n/g, '\\n');
+
     // Initialize preprocessing tools
     const indenter = new RelativeIndenter();
 
@@ -248,7 +255,10 @@ export async function flexibleSearchAndReplace(
                     finalText = indenter.makeAbsolute(finalText);
                 }
 
-                return { success: true, text: finalText };
+                return {
+                    success: true,
+                    text: usesCrlf ? finalText.replace(/\\n/g, '\\r\\n') : finalText,
+                };
             }
         }
     }

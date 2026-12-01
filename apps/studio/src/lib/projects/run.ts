@@ -185,7 +185,7 @@ export class RunManager {
                 (errors) => {
                     if (errors.length > 0) {
                         this.state = RunState.ERROR;
-                    } else {
+                    } else if (this.state === RunState.ERROR) {
                         this.state = this.previousState;
                     }
                 },

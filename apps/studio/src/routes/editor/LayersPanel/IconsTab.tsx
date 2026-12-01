@@ -42,6 +42,14 @@ const IconsTab = observer(() => {
             });
             return;
         }
+        if (selected.tagName.toLowerCase() === 'img') {
+            toast({
+                title: 'Could not add icon',
+                description: 'Icons cannot be inserted into an image.',
+                variant: 'destructive',
+            });
+            return;
+        }
         setInserting(name);
         try {
             const module = await dynamicIconImports[name]();
@@ -50,7 +58,7 @@ const IconsTab = observer(() => {
             }
             editorEngine.insert.insertSvgIcon(
                 webview,
-                { domId: selected.domId, oid: selected.oid },
+                { domId: selected.domId, oid: selected.instanceId || selected.oid },
                 module.__iconData,
             );
             toast({

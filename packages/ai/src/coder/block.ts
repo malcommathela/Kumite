@@ -61,7 +61,7 @@ export class CodeBlockProcessor {
 
         for (const { search, replace } of searchReplaces) {
             const result = await flexibleSearchAndReplace(search, replace, text);
-            if (result.success && result.text) {
+            if (result.success && result.text !== undefined) {
                 text = result.text;
             } else {
                 failures.push({ search, error: 'No changes made' });

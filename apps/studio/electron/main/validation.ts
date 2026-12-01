@@ -20,7 +20,10 @@ export function assertSafeRoutePaths(root: string, ...paths: string[]): void {
             .replace(/\\/g, '/')
             .replace(/\/+/g, '/')
             .replace(/^\/|\/$/g, '');
-        if (!/^[a-zA-Z0-9\-_[\]()/]+$/.test(normalized)) {
+        if (normalized !== '' && !/^[a-zA-Z0-9\-_[\]()./]+$/.test(normalized)) {
+            throw new Error('Page path contains invalid characters');
+        }
+        if (normalized.includes('..')) {
             throw new Error('Page path contains invalid characters');
         }
         assertInsideRoot(root, path.resolve(root, normalized), 'Page path is outside the project');

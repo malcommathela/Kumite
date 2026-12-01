@@ -26,6 +26,7 @@ export const FOCUS_CHAT_INPUT_EVENT = 'focus-chat-input';
 
 export class ChatManager {
     isWaiting = false;
+    draft = '';
     conversation: ConversationManager;
     code: ChatCodeManager;
     context: ChatContext;

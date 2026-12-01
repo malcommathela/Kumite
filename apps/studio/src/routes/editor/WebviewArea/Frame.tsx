@@ -19,18 +19,18 @@ import BrowserControls from './BrowserControl';
 import GestureScreen from './GestureScreen';
 import ResizeHandles from './ResizeHandles';
 
-function getFrameLabel(settings: FrameSettings) {
+function getFrameLabel(settings: FrameSettings, t: (key: string, defaultValue: string) => string) {
     const device = settings.device?.split(':')[0]?.trim();
     if (device) {
         return device;
     }
     if (settings.dimension.width >= 1024) {
-        return 'Desktop';
+        return t('editor.frame.desktop', 'Desktop');
     }
     if (settings.dimension.width >= 600) {
-        return 'Tablet';
+        return t('editor.frame.tablet', 'Tablet');
     }
-    return 'Mobile';
+    return t('editor.frame.mobile', 'Mobile');
 }
 
 const Frame = observer(
@@ -407,7 +407,7 @@ const Frame = observer(
                     }}
                 >
                     <span className="truncate text-[11px] font-medium text-foreground-secondary">
-                        {getFrameLabel(settings)}
+                        {getFrameLabel(settings, t)}
                     </span>
                     <span className="shrink-0 text-[11px] text-foreground-tertiary">
                         {webviewSize.width} × {webviewSize.height}
